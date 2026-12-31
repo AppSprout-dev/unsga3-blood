@@ -1,0 +1,29 @@
+namespace unsga3_blood.bench
+
+/// Load a fixture once, warm up, then print one elapsed-nanosecond sample per line.
+/// Args: FIXTURE WARMUP RUNS
+pub fn main() needs { std.sys.Host } fails { std.sys.IoError, std.Malformed, std.Overflow, unsga3_blood.fixture.BadFixture, unsga3_blood.sort.ObjectiveLengthMismatch } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() < 3 {
+            fail std.Malformed { at: 0 }
+        }
+        let text = std.sys.Fs.read_text(args[0])?
+        let points = unsga3_blood.fixture.parse(text)?
+        let warmup = std.num.parse_u64(args[1])?
+        let runs = std.num.parse_u64(args[2])?
+        for _w in 0..warmup {
+            let fronts = unsga3_blood.sort.sort(points)?
+            let _keep = fronts.len()
+        }
+        for _r in 0..runs {
+            let t0 = std.perf.now_ns()
+            let fronts = unsga3_blood.sort.sort(points)?
+            let t1 = std.perf.now_ns()
+            let _keep = fronts.len()
+            let line = "${t1 - t0}"
+            std.sys.Stdio.write_out(line)?
+            std.sys.Stdio.write_out("\n")?
+        }
+    }
+}
