@@ -1,0 +1,121 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-main
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore Blood 0.0.28
+        id: blood-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.blood
+          key: blood-0.0.28-${{ runner.os }}-${{ runner.arch }}
+      - name: Install pinned Blood 0.0.28
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.blood-cache.outputs.cache-hit }}" == "true" ]] \
+            && [[ -x "${HOME}/.blood/blood" ]] \
+            && "${HOME}/.blood/blood" --version | grep -q "blood 0.0.28"; then
+            echo "Blood 0.0.28 restored from cache"
+          else
+            bash scripts/install_blood.sh 0.0.28
+          fi
+          echo "${HOME}/.blood" >> "${GITHUB_PATH}"
+          command -v clang >/dev/null
+      - name: Clear stale work-count reports
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: gate
+          mode: clean
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-gate.json
+      - name: Run gate
+        shell: bash
+        env:
+          CI_WORK_COUNT_PATH: ${{ runner.temp }}/caller-work-count.json
+        run: bash scripts/gate.sh
+      - name: Count work
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/work-count@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          job: gate
+          caller-path: ${{ runner.temp }}/caller-work-count.json
+          output-path: ${{ runner.temp }}/work-count-gate.json
+      - name: Upload work count
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: work-count-gate
+          path: ${{ runner.temp }}/work-count-gate.json
+          if-no-files-found: warn
+      - name: Job summary
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/job-summary@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          title: gate
+          status: ${{ job.status }}
+
+  ci-gate:
+    needs: [gate]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download work-count artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: work-count-*
+          path: work-count-artifacts
+          merge-multiple: false
+      - name: Require gate to succeed
+        uses: AppSprout-dev/ci-workflows/actions/ci-gate@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          needs-json: ${{ toJSON(needs) }}
+          required-jobs: gate
+          zero-work-guard: report
+          zero-work-jobs: gate
+          work-count-dir: work-count-artifacts
+
+  ci-summary:
+    needs: [gate, ci-gate]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download work-count artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: work-count-*
+          path: work-count-artifacts
+          merge-multiple: false
+      - name: Write CI summary
+        uses: AppSprout-dev/ci-workflows/actions/ci-summary@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          needs-json: ${{ toJSON(needs) }}
+          github-token: ${{ github.token }}
+          work-count-dir: work-count-artifacts
+          zero-work-guard: report
+          zero-work-jobs: gate
