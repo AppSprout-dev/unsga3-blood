@@ -29,7 +29,9 @@ See the kit `nds/v1/FORMAT.md` for the file format. Do not regenerate fixtures.
 
 ## Machine
 
-Measured on the reference machine.
+These Blood timings were measured on a cloud VM and are not comparable to C#.
+Same-machine numbers will come from the shared four-port runner and be
+published in the bench kit under `results/`.
 
 - CPU model: Intel(R) Xeon(R) Processor
 - Cores: 4
@@ -60,7 +62,7 @@ Raw Blood samples (nanoseconds):
 
 The sort is Deb's O(N^2 M) pairwise scan plus front peeling.
 N=5000 is 12.5e6 pair comparisons at M=3, each touching objective vectors.
-That is compute-bound on the reference machine if the working set stays in cache;
+That is compute-bound on this cloud VM if the working set stays in cache;
 allocation of `S[p]` lists grows with domination edges.
 This report does not include a profiler run, so the limiter is not measured:
 treat compute vs allocation as unknown beyond the algorithmic shape.

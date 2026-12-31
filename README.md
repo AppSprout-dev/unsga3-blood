@@ -19,7 +19,7 @@ tag object, the kit commit, and the SHA-256 of `MANIFEST.sha256` in
 
 ```sh
 curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.28
-export PATH="$HOME/.blood:$PATH"
+export PATH="$HOME/.blood/bin:$PATH"
 blood --version   # blood 0.0.28
 ```
 
@@ -94,8 +94,10 @@ Builds `unsga3_blood.bench.main` with `blood build` (optimized), then times
 `sort` on kit `nds/v1/bench/bench_m3_n{100,1000,5000}.nds`.
 C# numbers are `pending (Unsga3)`. Report: [`reports/bench.md`](reports/bench.md).
 Machine-readable results: [`reports/results.json`](reports/results.json),
-checked with kit `tools/kit_check.py results`. Timings were measured on the
-reference machine.
+checked with kit `tools/kit_check.py results`. The Blood timings in this
+repository were measured on a cloud VM (Intel Xeon, 4 cores) and are not
+comparable to C#. Same-machine numbers will come from the shared four-port
+runner and be published in the bench kit under `results/`.
 
 ## CI
 
