@@ -1,0 +1,63 @@
+name: nightly-drift
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-drift
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve newest Blood release
+        id: newest
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(curl -fsSL https://api.github.com/repos/anomalyco/blood/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')"
+          ver="${tag#v}"
+          echo "ver=${ver}" >> "${GITHUB_OUTPUT}"
+          echo "newest Blood release: ${ver}"
+      - name: Install newest Blood
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/install_blood.sh "${{ steps.newest.outputs.ver }}"
+          echo "${HOME}/.blood" >> "${GITHUB_PATH}"
+          command -v clang >/dev/null
+      - name: Run gate against newest Blood
+        id: gate
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/gate.sh
+      - name: Warn on drift
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin="$(awk -F'"' '/toolchain:/ { print $2; exit }' package.blood)"
+          newest="${{ steps.newest.outputs.ver }}"
+          echo "repo pin remains ${pin}; nightly checked Blood ${newest}"
+          if [[ "${{ steps.gate.outcome }}" != "success" ]]; then
+            echo "::warning::nightly drift: gate failed on Blood ${newest}; repo pin was not changed"
+          else
+            echo "nightly drift: gate passed on Blood ${newest}"
+          fi
+      - name: Job summary
+        if: always()
+        uses: AppSprout-dev/ci-workflows/actions/job-summary@d336379df96dd6d817fef51782bdc89a2b627a47 # v0.3.0
+        with:
+          title: nightly-drift
+          status: ${{ job.status }}
+          extra: Nightly drift is advisory and does not change the Blood pin.
