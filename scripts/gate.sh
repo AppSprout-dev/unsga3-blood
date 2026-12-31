@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-push gate: Blood check, lint, tests (including Tape properties), and parity.
+# Pre-push gate: fetch the pinned kit, Blood check/lint/test, parity, and results JSON.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,5 +23,10 @@ blood test
 
 echo "== parity vs kit golden_csharp and C# test asserts =="
 python3 scripts/parity.py
+
+if [[ -f reports/results.json ]]; then
+  echo "== validate reports/results.json with kit_check =="
+  python3 .bench-kit/tools/kit_check.py results reports/results.json
+fi
 
 echo "gate: ok"

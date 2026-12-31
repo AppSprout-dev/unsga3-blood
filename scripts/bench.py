@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import platform
 import statistics
@@ -14,10 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / ".bench-kit"
 BENCH_DIR = KIT / "nds" / "v1" / "bench"
 REPORT = ROOT / "reports" / "bench.md"
+RESULTS = ROOT / "reports" / "results.json"
 BIN = ROOT / "unsga3_blood_bench"
 ENTRY = "unsga3_blood.bench.main"
 WARMUP = 3
 RUNS = 12
+KIT_TAG = "bench-kit-v1"
 
 
 def blood_bin() -> str:
@@ -41,9 +44,70 @@ def cpu_model() -> str:
     return "unknown"
 
 
-def cpu_count() -> str:
+def cpu_count() -> int | str:
     n = os.cpu_count()
-    return str(n) if n is not None else "unknown"
+    return n if n is not None else "unknown"
+
+
+def ram_total() -> str:
+    try:
+        text = Path("/proc/meminfo").read_text(encoding="utf-8")
+    except OSError:
+        return "unknown"
+    for line in text.splitlines():
+        if line.startswith("MemTotal:"):
+            parts = line.split()
+            if len(parts) >= 2:
+                return f"{parts[1]} kB"
+    return "unknown"
+
+
+def os_name() -> str:
+    return f"{platform.system()} {platform.release()} {platform.machine()}"
+
+
+def port_sha() -> str:
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if len(sha) != 40:
+        raise RuntimeError(f"unexpected port sha: {sha}")
+    return sha
+
+
+def kit_tag() -> str:
+    pin = ROOT / "kit.pin"
+    for line in pin.read_text(encoding="utf-8").splitlines():
+        if line.startswith("tag "):
+            return line.split(" ", 1)[1].strip()
+    return KIT_TAG
+
+
+def parity_block() -> dict:
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "parity.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"parity failed:\n{proc.stderr or proc.stdout}")
+    summary = ""
+    for line in proc.stdout.splitlines():
+        if line.startswith("parity cases="):
+            summary = line
+    if not summary:
+        raise RuntimeError("parity summary line missing")
+    fields = dict(part.split("=", 1) for part in summary.split() if "=" in part)
+    return {
+        "cases": int(fields["cases"]),
+        "match": int(fields["match"]),
+        "mismatch": int(fields["mismatches"]),
+        "pending": int(fields["pending"]),
+        "exceptions": [],
+    }
+
+
+def ns_or_int(value: float) -> int:
+    return int(round(value))
 
 
 def percentile(sorted_vals: list[float], p: float) -> float:
@@ -82,6 +146,10 @@ def fmt_ns(ns: float) -> str:
     return f"{ns / 1e6:.3f} ms"
 
 
+def json_dumps(payload: dict) -> str:
+    return json.dumps(payload, indent=2) + "\n"
+
+
 def main() -> int:
     fixtures = [
         BENCH_DIR / "bench_m3_n100.nds",
@@ -92,6 +160,10 @@ def main() -> int:
         if not f.is_file():
             print(f"missing {f}", file=sys.stderr)
             return 1
+
+    if not BENCH_DIR.is_dir():
+        print("kit bench fixtures missing; run scripts/fetch_kit.sh", file=sys.stderr)
+        return 1
 
     blood_ver = subprocess.check_output([blood_bin(), "--version"], text=True).strip()
     build()
@@ -150,12 +222,16 @@ def main() -> int:
         "",
         "## Machine",
         "",
+        "Measured on the reference machine.",
+        "",
         f"- CPU model: {cpu_model()}",
-        f"- Cores (os.cpu_count): {cpu_count()}",
-        f"- OS: {platform.platform()}",
+        f"- Cores: {cpu_count()}",
+        f"- RAM: {ram_total()}",
+        f"- OS: {os_name()}",
         f"- Blood: {blood_ver}",
         "- .NET: unknown (C# not run here)",
         "- C# SHA to use: `383392d18d19e70d94eefd887abb104217595782`",
+        f"- Kit tag: `{kit_tag()}`",
         "",
         f"Warmup: {WARMUP}. Measured runs per cell: {RUNS}.",
         "",
@@ -189,7 +265,7 @@ def main() -> int:
         "",
         "The sort is Deb's O(N^2 M) pairwise scan plus front peeling.",
         "N=5000 is 12.5e6 pair comparisons at M=3, each touching objective vectors.",
-        "That is compute-bound on this VM if the working set stays in cache;",
+        "That is compute-bound on the reference machine if the working set stays in cache;",
         "allocation of `S[p]` lists grows with domination edges.",
         "This report does not include a profiler run, so the limiter is not measured:",
         "treat compute vs allocation as unknown beyond the algorithmic shape.",
@@ -205,6 +281,47 @@ def main() -> int:
     ]
     REPORT.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {REPORT}")
+
+    results = {
+        "port": "blood",
+        "port_sha": port_sha(),
+        "kit_tag": kit_tag(),
+        "machine": {
+            "cpu": cpu_model(),
+            "cores": cpu_count(),
+            "ram": ram_total(),
+            "os": os_name(),
+        },
+        "toolchain": {
+            "blood": blood_ver,
+            "build": "blood build",
+        },
+        "cells": [
+            {
+                "fixture": row["case"],
+                "runs": row["runs"],
+                "median_ns": ns_or_int(row["median"]),
+                "min_ns": int(row["min"]),
+                "max_ns": int(row["max"]),
+                "p25_ns": ns_or_int(row["q1"]),
+                "p75_ns": ns_or_int(row["q3"]),
+                "limiter": "unknown",
+            }
+            for row in rows
+        ],
+        "parity": parity_block(),
+    }
+    RESULTS.write_text(json_dumps(results), encoding="utf-8")
+    check = subprocess.run(
+        [sys.executable, str(KIT / "tools" / "kit_check.py"), "results", str(RESULTS)],
+        cwd=KIT,
+        capture_output=True,
+        text=True,
+    )
+    if check.returncode != 0:
+        raise RuntimeError(f"results JSON failed kit_check:\n{check.stderr or check.stdout}")
+    print(check.stdout.strip())
+    print(f"wrote {RESULTS}")
     for row in rows:
         print(
             f"{row['case']}: median={fmt_ns(row['median'])} "
