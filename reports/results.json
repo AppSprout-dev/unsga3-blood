@@ -1,7 +1,7 @@
 {
   "port": "blood",
   "port_sha": "cf063a8adebf910e59cefb42c7220736f804e926",
-  "kit_tag": "bench-kit-v1",
+  "kit_tag": "bench-kit-v1.1",
   "machine": {
     "cpu": "Intel(R) Xeon(R) Processor",
     "cores": 4,
@@ -46,9 +46,9 @@
   ],
   "parity": {
     "cases": 148,
-    "match": 0,
+    "match": 148,
     "mismatch": 0,
-    "pending": 148,
+    "pending": 0,
     "exceptions": []
   }
 }
