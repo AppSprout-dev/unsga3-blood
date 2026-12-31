@@ -21,7 +21,7 @@ blood lint
 echo "== blood test (includes property tests) =="
 blood test
 
-echo "== parity vs fixtures/golden_csharp and C# test asserts =="
+echo "== parity vs kit golden_csharp and C# test asserts =="
 python3 scripts/parity.py
 
 echo "gate: ok"

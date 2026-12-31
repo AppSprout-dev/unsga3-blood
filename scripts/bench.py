@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BENCH_DIR = ROOT / "fixtures" / "bench"
+KIT = ROOT / ".bench-kit"
+BENCH_DIR = KIT / "nds" / "v1" / "bench"
 REPORT = ROOT / "reports" / "bench.md"
 BIN = ROOT / "unsga3_blood_bench"
 ENTRY = "unsga3_blood.bench.main"
@@ -129,7 +130,7 @@ def main() -> int:
         "",
         "```sh",
         f"blood build {ENTRY} -o ./unsga3_blood_bench",
-        f"./unsga3_blood_bench fixtures/bench/<file>.nds {WARMUP} {RUNS}",
+        f"./unsga3_blood_bench .bench-kit/nds/v1/bench/<file>.nds {WARMUP} {RUNS}",
         "```",
         "",
         "The binary loads the fixture once, runs `WARMUP` untimed sorts, then prints",
@@ -141,11 +142,11 @@ def main() -> int:
         "",
         "## Inputs",
         "",
-        "- `fixtures/bench/bench_m3_n100.nds` — M=3, N=100, generator seed 1",
-        "- `fixtures/bench/bench_m3_n1000.nds` — M=3, N=1000, generator seed 1",
-        "- `fixtures/bench/bench_m3_n5000.nds` — M=3, N=5000, generator seed 1",
+        "- kit `nds/v1/bench/bench_m3_n100.nds` — M=3, N=100, generator seed 1",
+        "- kit `nds/v1/bench/bench_m3_n1000.nds` — M=3, N=1000, generator seed 1",
+        "- kit `nds/v1/bench/bench_m3_n5000.nds` — M=3, N=5000, generator seed 1",
         "",
-        "See `fixtures/README.md` for the file format and generator.",
+        "See the kit `nds/v1/FORMAT.md` for the file format. Do not regenerate fixtures.",
         "",
         "## Machine",
         "",

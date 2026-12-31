@@ -1,6 +1,0 @@
-# nds-fixture 1
-# C# NonDominatedSortTests.Equal_constraint_violation_is_mutually_non_dominated
-n 2
-m 2
-0 0 1.5
-1 1 1.5

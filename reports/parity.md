@@ -1,8 +1,9 @@
 # Parity: Blood vs C# goldens
 
-Blood CLI: `blood run --release unsga3_blood.cli.main -- fixtures/cases/<case>.nds`
+Blood CLI: `blood run --release unsga3_blood.cli.main -- .bench-kit/nds/v1/cases/<case>.nds`
 
-C# golden files live in `fixtures/golden_csharp/` and are produced by the Unsga3 C# team.
+Fixtures and C# goldens come from the pinned kit `bench-kit-v1`.
+C# golden files live in the kit at `nds/v1/golden_csharp/` and are produced by the Unsga3 C# team.
 This repository does not build or run C#.
 
 Float comparison policy: fronts are integer index lists, so comparison is exact.

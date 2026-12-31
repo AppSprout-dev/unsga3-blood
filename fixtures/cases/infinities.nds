@@ -1,8 +1,0 @@
-# nds-fixture 1
-# infinities on objectives
-n 4
-m 2
-1 1 0
-inf 1 0
-1 -inf 0
--inf inf 0

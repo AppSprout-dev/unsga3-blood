@@ -10,9 +10,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES = ROOT / "fixtures" / "cases"
-GOLDEN_CS = ROOT / "fixtures" / "golden_csharp"
-GOLDEN_TESTS = ROOT / "fixtures" / "golden_from_csharp_tests"
+KIT = ROOT / ".bench-kit"
+CASES = KIT / "nds" / "v1" / "cases"
+GOLDEN_CS = KIT / "nds" / "v1" / "golden_csharp"
+GOLDEN_TESTS = KIT / "nds" / "v1" / "golden_from_csharp_tests"
 REPORT = ROOT / "reports" / "parity.md"
 ENTRY = "unsga3_blood.cli.main"
 
@@ -69,9 +70,12 @@ def md_cell(value: object) -> str:
 
 
 def main() -> int:
+    if not CASES.is_dir():
+        print("kit cases missing; run scripts/fetch_kit.sh", file=sys.stderr)
+        return 1
     fixtures = sorted(CASES.glob("*.nds"))
     if not fixtures:
-        print("no fixtures in fixtures/cases", file=sys.stderr)
+        print("no fixtures in kit nds/v1/cases", file=sys.stderr)
         return 1
 
     rows: list[tuple[str, str, str, str]] = []
@@ -125,9 +129,10 @@ def main() -> int:
     lines = [
         "# Parity: Blood vs C# goldens",
         "",
-        "Blood CLI: `blood run --release unsga3_blood.cli.main -- fixtures/cases/<case>.nds`",
+        "Blood CLI: `blood run --release unsga3_blood.cli.main -- .bench-kit/nds/v1/cases/<case>.nds`",
         "",
-        "C# golden files live in `fixtures/golden_csharp/` and are produced by the Unsga3 C# team.",
+        "Fixtures and C# goldens come from the pinned kit `bench-kit-v1`.",
+        "C# golden files live in the kit at `nds/v1/golden_csharp/` and are produced by the Unsga3 C# team.",
         "This repository does not build or run C#.",
         "",
         "Float comparison policy: fronts are integer index lists, so comparison is exact.",

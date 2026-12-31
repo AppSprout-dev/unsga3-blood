@@ -1,6 +1,0 @@
-# nds-fixture 1
-# signed zeros compare equal
-n 2
-m 2
-0 -0 0
--0 0 -0
