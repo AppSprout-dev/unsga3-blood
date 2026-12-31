@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-push gate: fetch the pinned kit, Blood check/lint/test, parity, and results JSON.
+# Pre-push gate: fetch the pinned kit, Blood check/lint/test, parity, results JSON, and report agreement.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -58,5 +58,8 @@ python3 scripts/parity.py
 
 echo "== validate reports/results.json with kit_check =="
 python3 .bench-kit/tools/kit_check.py results reports/results.json
+
+echo "== results.json agrees with parity.md =="
+python3 scripts/check_results_parity.py
 
 echo "gate: ok"
