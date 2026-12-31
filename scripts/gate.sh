@@ -24,9 +24,7 @@ blood test
 echo "== parity vs kit golden_csharp and C# test asserts =="
 python3 scripts/parity.py
 
-if [[ -f reports/results.json ]]; then
-  echo "== validate reports/results.json with kit_check =="
-  python3 .bench-kit/tools/kit_check.py results reports/results.json
-fi
+echo "== validate reports/results.json with kit_check =="
+python3 .bench-kit/tools/kit_check.py results reports/results.json
 
 echo "gate: ok"
