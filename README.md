@@ -49,9 +49,11 @@ blood test
 ```
 
 `scripts/gate.sh` fetches and verifies the kit, runs those three (plain
-`blood test` includes the Tape property tests), runs parity, and validates
-[`reports/results.json`](reports/results.json) with the kit checker. Run it
-before every push. GitHub Actions on `main` runs the same `scripts/gate.sh`.
+`blood test` includes the Tape property tests), runs parity, validates
+[`reports/results.json`](reports/results.json) with the kit checker, and fails
+if that file disagrees with [`reports/parity.md`](reports/parity.md) or
+[`kit.pin`](kit.pin). Run it before every push. GitHub Actions on `main` runs
+the same `scripts/gate.sh`.
 
 ## CLI
 
