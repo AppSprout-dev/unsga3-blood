@@ -11,9 +11,9 @@ The Unsga3 C# team owns golden JSON and the C# benchmark column.
 
 Fixtures live in the shared kit
 [AppSprout-dev/unsga3-bench-kit](https://github.com/AppSprout-dev/unsga3-bench-kit)
-at annotated tag `bench-kit-v1`. This repository pins that tag, the kit commit,
-and the SHA-256 of `MANIFEST.sha256` in [`kit.pin`](kit.pin). It does not vendor
-a second copy of the fixture data.
+at annotated tag `bench-kit-v1.1`. This repository pins that tag, the annotated
+tag object, the kit commit, and the SHA-256 of `MANIFEST.sha256` in
+[`kit.pin`](kit.pin). It does not vendor a second copy of the fixture data.
 
 ## Install Blood 0.0.28
 
@@ -32,9 +32,10 @@ checking it against `SHA256SUMS.txt`.
 bash scripts/fetch_kit.sh
 ```
 
-Fetches `bench-kit-v1` into `.bench-kit/` (gitignored), checks the pinned commit
-and tag, verifies the recorded `MANIFEST.sha256` digest, runs `sha256sum -c`,
-and runs `python3 tools/kit_check.py verify`. Any mismatch fails closed.
+Fetches `bench-kit-v1.1` into `.bench-kit/` (gitignored), checks the annotated
+tag object, the pinned commit and tag, verifies the recorded `MANIFEST.sha256`
+digest, runs `sha256sum -c`, and runs `python3 tools/kit_check.py verify`. Any
+mismatch fails closed.
 
 Format, f64 encoding, NaN/infinity tokens, and golden JSON schema:
 kit `nds/v1/FORMAT.md` after the fetch.
@@ -50,7 +51,7 @@ blood test
 `scripts/gate.sh` fetches and verifies the kit, runs those three (plain
 `blood test` includes the Tape property tests), runs parity, and validates
 [`reports/results.json`](reports/results.json) with the kit checker. Run it
-before every push.
+before every push. GitHub Actions on `main` runs the same `scripts/gate.sh`.
 
 ## CLI
 
@@ -67,10 +68,10 @@ Prints one JSON line of fronts (index lists).
 python3 scripts/parity.py
 ```
 
-Compares Blood output with kit `nds/v1/golden_csharp/<case>.json` when that file
-exists. Missing C# goldens are reported as `C# golden pending`, not as a match.
-Hand-written goldens taken from the C# **tests** (not from a C# run) live in
-kit `nds/v1/golden_from_csharp_tests/`. Report: [`reports/parity.md`](reports/parity.md).
+Compares Blood output with kit `nds/v1/golden_csharp/<case>.json` for every
+case. A missing golden or a front mismatch fails the gate. Hand-written goldens
+taken from the C# **tests** (not from a C# run) live in kit
+`nds/v1/golden_from_csharp_tests/`. Report: [`reports/parity.md`](reports/parity.md).
 
 ### Float comparison policy
 
@@ -94,6 +95,13 @@ Machine-readable results: [`reports/results.json`](reports/results.json),
 checked with kit `tools/kit_check.py results`. Timings were measured on the
 reference machine.
 
+## CI
+
+`.github/workflows/ci.yml` runs on push to `main` and on `workflow_dispatch`.
+It installs Blood 0.0.28 from the release archive after `SHA256SUMS.txt`
+verification, then runs `scripts/gate.sh`. `.github/workflows/nightly-drift.yml`
+runs the same gate against the newest Blood release and only warns.
+
 ## What this spike does not cover
 
 - Anything in U-NSGA-III other than non-dominated sorting: selection, survival,
@@ -101,7 +109,7 @@ reference machine.
 - Mutating `Individual.Rank` (C# `Sort` does; this port returns fronts only,
   matching `SortReadOnly` plus the same front order).
 - Building or running Unsga3, a C# exporter, or a C# benchmark harness.
-- GitHub Actions CI (planned follow-up; CI should call `scripts/gate.sh`).
+- Changing the Blood pin from CI. Nightly drift may warn; it does not edit `package.blood`.
 - Network, TLS, crypto, or secrets.
 
 ## Blood notes
