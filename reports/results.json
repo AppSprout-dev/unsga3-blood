@@ -1,0 +1,54 @@
+{
+  "port": "blood",
+  "port_sha": "cf063a8adebf910e59cefb42c7220736f804e926",
+  "kit_tag": "bench-kit-v1",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor",
+    "cores": 4,
+    "ram": "16387336 kB",
+    "os": "Linux 6.12.120+ x86_64"
+  },
+  "toolchain": {
+    "blood": "blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)",
+    "build": "blood build"
+  },
+  "cells": [
+    {
+      "fixture": "bench_m3_n100",
+      "runs": 12,
+      "median_ns": 60825,
+      "min_ns": 47359,
+      "max_ns": 92324,
+      "p25_ns": 51867,
+      "p75_ns": 83423,
+      "limiter": "unknown"
+    },
+    {
+      "fixture": "bench_m3_n1000",
+      "runs": 12,
+      "median_ns": 8013200,
+      "min_ns": 7976297,
+      "max_ns": 8062101,
+      "p25_ns": 8004659,
+      "p75_ns": 8021623,
+      "limiter": "unknown"
+    },
+    {
+      "fixture": "bench_m3_n5000",
+      "runs": 12,
+      "median_ns": 230387533,
+      "min_ns": 227955705,
+      "max_ns": 232917060,
+      "p25_ns": 229376403,
+      "p75_ns": 231323738,
+      "limiter": "unknown"
+    }
+  ],
+  "parity": {
+    "cases": 148,
+    "match": 0,
+    "mismatch": 0,
+    "pending": 148,
+    "exceptions": []
+  }
+}
