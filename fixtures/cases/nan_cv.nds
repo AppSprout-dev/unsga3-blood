@@ -1,0 +1,7 @@
+# nds-fixture 1
+# NaN constraint violation is worse than any finite violation; NaNs tie
+n 3
+m 2
+0 0 1
+0 0 nan
+9 9 nan

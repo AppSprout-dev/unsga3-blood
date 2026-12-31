@@ -1,0 +1,6 @@
+# nds-fixture 1
+# C# Equal_constraint_violation follow-up: strictly smaller violation dominates
+n 2
+m 2
+0 0 1.5
+1 1 1.5000009999999999

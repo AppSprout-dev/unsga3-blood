@@ -1,0 +1,155 @@
+namespace unsga3_blood.sort
+
+/// Objective vectors of two points had different lengths.
+@derive(Copy)
+pub struct ObjectiveLengthMismatch {
+    pub left: u64
+    pub right: u64
+}
+
+/// One candidate: objective values (minimized) and aggregate constraint violation.
+pub struct Point {
+    pub objectives: Vec<f64>
+    pub constraint_violation: f64
+}
+
+priv fn feasible(cv: f64) -> bool {
+    cv <= 0.0
+}
+
+/// Pareto comparison for minimization: < 0 if a dominates b, > 0 if b dominates a, else 0.
+/// NaN coordinates are strictly worse than any non-NaN value and tie with each other.
+pub fn compare_pareto(a: Vec<f64>, b: Vec<f64>) -> i64 fails { ObjectiveLengthMismatch } {
+    if a.len() != b.len() {
+        fail ObjectiveLengthMismatch { left: a.len(), right: b.len() }
+    }
+    let a_better = false
+    let b_better = false
+    for i in 0..a.len() {
+        let ai = a[i]
+        let bi = b[i]
+        let a_nan = std.f64.is_nan(ai)
+        let b_nan = std.f64.is_nan(bi)
+        if a_nan || b_nan {
+            if !a_nan {
+                a_better = true
+            } else {
+                if !b_nan {
+                    b_better = true
+                }
+            }
+            continue
+        }
+        if ai < bi {
+            a_better = true
+        } else {
+            if ai > bi {
+                b_better = true
+            }
+        }
+    }
+    if a_better && !b_better {
+        return -1
+    }
+    if b_better && !a_better {
+        return 1
+    }
+    0
+}
+
+/// True if a Pareto-dominates b (minimization, ignores constraints).
+priv fn dominates(a: Point, b: Point) -> bool fails { ObjectiveLengthMismatch } {
+    compare_pareto(a.objectives, b.objectives)? < 0
+}
+
+/// Constraint-domination: < 0 if a dominates b, > 0 if b dominates a, else 0.
+/// Feasible beats infeasible. Between infeasible points the smaller violation wins;
+/// equal violations are mutual non-domination. NaN violation is worse than any number.
+pub fn compare_constraint(a: Point, b: Point) -> i64 fails { ObjectiveLengthMismatch } {
+    let a_feas = feasible(a.constraint_violation)
+    let b_feas = feasible(b.constraint_violation)
+    if a_feas && !b_feas {
+        return -1
+    }
+    if !a_feas && b_feas {
+        return 1
+    }
+    if !a_feas && !b_feas {
+        let a_nan = std.f64.is_nan(a.constraint_violation)
+        let b_nan = std.f64.is_nan(b.constraint_violation)
+        if a_nan != b_nan {
+            if a_nan {
+                return 1
+            }
+            return -1
+        }
+        if a.constraint_violation < b.constraint_violation {
+            return -1
+        }
+        if a.constraint_violation > b.constraint_violation {
+            return 1
+        }
+        return 0
+    }
+    compare_pareto(a.objectives, b.objectives)?
+}
+
+/// Deb fast non-dominated sort. Front 0 is ascending index order; later fronts
+/// follow the order in which dominators are removed. Empty input yields no fronts.
+pub fn sort(population: Vec<Point>) -> Vec<Vec<u64>> fails { ObjectiveLengthMismatch } {
+    let n = population.len()
+    let fronts: Vec<Vec<u64>> = []
+    if n == 0 {
+        return fronts
+    }
+
+    let dominated: Vec<Vec<u64>> = []
+    let n_dom: Vec<u64> = Vec.filled(n, 0)
+    for _i in 0..n {
+        let empty: Vec<u64> = []
+        dominated.push(move empty)
+    }
+
+    for p in 0..n {
+        for q in (p + 1)..n {
+            let cmp = compare_constraint(population[p], population[q])?
+            if cmp < 0 {
+                dominated[p].push(q)
+                n_dom[q] += 1
+            } else {
+                if cmp > 0 {
+                    dominated[q].push(p)
+                    n_dom[p] += 1
+                }
+            }
+        }
+    }
+
+    let first: Vec<u64> = []
+    for p in 0..n {
+        if n_dom[p] == 0 {
+            first.push(p)
+        }
+    }
+    fronts.push(move first)
+
+    let k: u64 = 0
+    while fronts[k].len() > 0 {
+        let next: Vec<u64> = []
+        for p in fronts[k] {
+            for q in dominated[p] {
+                n_dom[q] -= 1
+                if n_dom[q] == 0 {
+                    next.push(q)
+                }
+            }
+        }
+        k += 1
+        fronts.push(move next)
+    }
+
+    if fronts.len() > 0 && fronts[fronts.len() - 1].len() == 0 {
+        fronts.truncate(fronts.len() - 1)
+    }
+    fronts
+}

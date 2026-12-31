@@ -1,0 +1,78 @@
+namespace unsga3_blood.fixture
+
+/// Fixture text was not a valid nds-fixture v1 file.
+@derive(Copy)
+pub struct BadFixture {
+    pub line: u64
+}
+
+priv fn parse_f64_token(tok: str) -> f64 fails { std.Malformed } {
+    if tok == "nan" || tok == "NaN" {
+        return std.f64.NAN
+    }
+    if tok == "inf" || tok == "+inf" || tok == "Infinity" || tok == "+Infinity" {
+        return std.f64.INFINITY
+    }
+    if tok == "-inf" || tok == "-Infinity" {
+        return std.f64.NEG_INFINITY
+    }
+    std.num.parse_f64(tok)?
+}
+
+priv fn skip_line(line: str) -> bool {
+    let t = line.trim()
+    t.is_empty() || t.starts_with("#")
+}
+
+/// Parse one nds-fixture v1 file into points. See fixtures/README.md.
+pub fn parse(text: str) -> Vec<unsga3_blood.sort.Point> fails { BadFixture } {
+    let lines = text.lines()
+    let n_opt: Option<u64> = .None
+    let m_opt: Option<u64> = .None
+    let points: Vec<unsga3_blood.sort.Point> = []
+    let line_no: u64 = 0
+    for raw in lines {
+        line_no += 1
+        if skip_line(raw) {
+            continue
+        }
+        let line = raw.trim()
+        let parts = std.text.split_whitespace(line)
+        if parts.len() == 0 {
+            continue
+        }
+        if n_opt is .None {
+            if parts.len() != 2 || parts[0] != "n" {
+                fail BadFixture { line: line_no }
+            }
+            let n = std.num.parse_u64(parts[1]) catch { _ => fail BadFixture { line: line_no } }
+            n_opt = .Some(n)
+            continue
+        }
+        if m_opt is .None {
+            if parts.len() != 2 || parts[0] != "m" {
+                fail BadFixture { line: line_no }
+            }
+            let m = std.num.parse_u64(parts[1]) catch { _ => fail BadFixture { line: line_no } }
+            m_opt = .Some(m)
+            continue
+        }
+        let m = m_opt ?? 0
+        if parts.len() != m + 1 {
+            fail BadFixture { line: line_no }
+        }
+        let objectives: Vec<f64> = []
+        for j in 0..m {
+            let v = parse_f64_token(parts[j]) catch { _ => fail BadFixture { line: line_no } }
+            objectives.push(v)
+        }
+        let cv = parse_f64_token(parts[m]) catch { _ => fail BadFixture { line: line_no } }
+        points.push(unsga3_blood.sort.Point { objectives: move objectives, constraint_violation: cv })
+    }
+    let n = n_opt ?? fail BadFixture { line: 0 }
+    let _m = m_opt ?? fail BadFixture { line: 0 }
+    if points.len() != n {
+        fail BadFixture { line: line_no }
+    }
+    points
+}

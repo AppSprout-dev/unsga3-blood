@@ -1,0 +1,7 @@
+{
+  "source": "taken from C# tests",
+  "csharp_test": "Unsga3.Tests.Unit.NonDominatedSortTests.Sort_assigns_rank_zero_to_front",
+  "checks": [
+    {"front": 0, "count": 3}
+  ]
+}

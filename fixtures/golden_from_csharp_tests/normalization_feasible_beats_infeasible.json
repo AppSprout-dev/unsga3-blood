@@ -1,0 +1,7 @@
+{
+  "source": "taken from C# tests",
+  "csharp_test": "Unsga3.Tests.Unit.NormalizationTests.Feasible_members_set_the_hyperplane",
+  "checks": [
+    {"front": 0, "indices": [0]}
+  ]
+}

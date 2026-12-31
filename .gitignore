@@ -1,0 +1,13 @@
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+/unsga3_blood
+/unsga3_blood_bench
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,23 @@
+namespace unsga3_blood.fixture
+
+test "parse tiny fixture" {
+    let text = "n 2\nm 2\n1 3 0\n2 2 0\n"
+    let pts = parse(text)?
+    assert pts.len() == 2
+    assert pts[0].objectives[0] == 1.0
+    assert pts[1].objectives[1] == 2.0
+}
+
+test "parse nan inf tokens" {
+    let text = "n 1\nm 2\nnan inf -inf\n"
+    let pts = parse(text)?
+    assert std.f64.is_nan(pts[0].objectives[0])
+    assert pts[0].objectives[1] == std.f64.INFINITY
+    assert pts[0].constraint_violation == std.f64.NEG_INFINITY
+}
+
+test "parse empty population" {
+    let text = "# empty\nn 0\nm 2\n"
+    let pts = parse(text)?
+    assert pts.len() == 0
+}

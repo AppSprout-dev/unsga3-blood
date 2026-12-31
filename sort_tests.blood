@@ -1,0 +1,342 @@
+namespace unsga3_blood.sort
+
+priv fn pt(f1: f64, f2: f64) -> Point {
+    let objectives: Vec<f64> = []
+    objectives.push(f1)
+    objectives.push(f2)
+    Point { objectives: move objectives, constraint_violation: 0.0 }
+}
+
+priv fn pt_cv(f1: f64, f2: f64, cv: f64) -> Point {
+    let objectives: Vec<f64> = []
+    objectives.push(f1)
+    objectives.push(f2)
+    Point { objectives: move objectives, constraint_violation: cv }
+}
+
+priv fn fronts_eq(got: Vec<Vec<u64>>, want: Vec<Vec<u64>>) -> bool {
+    if got.len() != want.len() {
+        return false
+    }
+    for i in 0..got.len() {
+        if got[i].len() != want[i].len() {
+            return false
+        }
+        for j in 0..got[i].len() {
+            if got[i][j] != want[i][j] {
+                return false
+            }
+        }
+    }
+    true
+}
+
+priv fn front_of(fronts: Vec<Vec<u64>>, id: u64) -> u64 {
+    for k in 0..fronts.len() {
+        for x in fronts[k] {
+            if x == id {
+                return k
+            }
+        }
+    }
+    fronts.len()
+}
+
+test "Dominates_simple_biobjective" {
+    let a = pt(1.0, 1.0)
+    let b = pt(2.0, 2.0)
+    assert dominates(a, b)?
+    assert !dominates(b, a)?
+}
+
+test "Sort_assigns_rank_zero_to_front" {
+    let pop: Vec<Point> = []
+    pop.push(pt(1.0, 3.0))
+    pop.push(pt(2.0, 2.0))
+    pop.push(pt(3.0, 1.0))
+    pop.push(pt(3.0, 3.0))
+    let fronts = sort(pop)?
+    assert fronts[0].len() == 3
+    assert front_of(fronts, 0) == 0
+    assert front_of(fronts, 1) == 0
+    assert front_of(fronts, 2) == 0
+    assert front_of(fronts, 3) > 0
+}
+
+test "Constraint_domination_prefers_feasible" {
+    let feas = pt(5.0, 5.0)
+    let infeas = pt_cv(0.0, 0.0, 2.0)
+    assert compare_constraint(feas, infeas)? == -1
+    assert compare_constraint(infeas, feas)? == 1
+}
+
+test "Equal_constraint_violation_is_mutually_non_dominated" {
+    let better = pt_cv(0.0, 0.0, 1.5)
+    let worse = pt_cv(1.0, 1.0, 1.5)
+    assert compare_constraint(better, worse)? == 0
+    assert compare_constraint(worse, better)? == 0
+    let pop: Vec<Point> = []
+    pop.push(better.clone())
+    pop.push(worse.clone())
+    let fronts = sort(pop)?
+    assert fronts.len() == 1
+    assert fronts[0].len() == 2
+    let worse2 = pt_cv(1.0, 1.0, 1.5 + 1e-6)
+    assert compare_constraint(better, worse2)? == -1
+}
+
+test "Nan_objectives_and_constraints_preserve_strict_partial_order_without_crashing" {
+    let a = pt(std.f64.NAN, 1.0)
+    let b = pt(1.0, std.f64.NAN)
+    let c = pt(0.5, 0.5)
+    let d = pt(std.f64.NAN, std.f64.NAN)
+    let ao: Vec<f64> = []
+    ao.push(std.f64.NAN)
+    ao.push(1.0)
+    let bo: Vec<f64> = []
+    bo.push(1.0)
+    bo.push(std.f64.NAN)
+    let co: Vec<f64> = []
+    co.push(0.5)
+    co.push(0.5)
+    let dobj: Vec<f64> = []
+    dobj.push(std.f64.NAN)
+    dobj.push(std.f64.NAN)
+    assert compare_pareto(co, ao)? == -1
+    assert compare_pareto(ao, co)? == 1
+    assert compare_pareto(ao, bo)? == 0
+    assert compare_pareto(co, dobj)? == -1
+    let pop: Vec<Point> = []
+    pop.push(a)
+    pop.push(b)
+    pop.push(c)
+    pop.push(d)
+    let fronts = sort(pop)?
+    let total: u64 = 0
+    for f in fronts {
+        total += f.len()
+    }
+    assert total == 4
+    assert fronts[0].len() == 1
+    assert fronts[0][0] == 2
+}
+
+test "Feasible_members_set_the_hyperplane_sort" {
+    let feasible = pt_cv(1.0, 1.0, 0.0)
+    let infeasible = pt_cv(0.0, 0.0, 1.0)
+    let pop: Vec<Point> = []
+    pop.push(feasible)
+    pop.push(infeasible)
+    let fronts = sort(pop)?
+    assert fronts[0].len() == 1
+    assert fronts[0][0] == 0
+}
+
+test "empty input yields no fronts" {
+    let pop: Vec<Point> = []
+    let fronts = sort(pop)?
+    assert fronts.len() == 0
+}
+
+test "one point is front zero" {
+    let pop: Vec<Point> = []
+    pop.push(pt(1.0, 2.0))
+    let fronts = sort(pop)?
+    assert fronts.len() == 1
+    assert fronts[0].len() == 1
+    assert fronts[0][0] == 0
+}
+
+test "duplicates do not dominate each other" {
+    let pop: Vec<Point> = []
+    pop.push(pt(1.0, 1.0))
+    pop.push(pt(1.0, 1.0))
+    pop.push(pt(1.0, 1.0))
+    let fronts = sort(pop)?
+    assert fronts.len() == 1
+    assert fronts[0].len() == 3
+    assert fronts[0][0] == 0
+    assert fronts[0][1] == 1
+    assert fronts[0][2] == 2
+}
+
+test "mismatched objective lengths fail when both feasible" {
+    let a = pt(1.0, 1.0)
+    let objectives: Vec<f64> = []
+    objectives.push(1.0)
+    let b = Point { objectives: move objectives, constraint_violation: 0.0 }
+    let pop: Vec<Point> = []
+    pop.push(a)
+    pop.push(b)
+    let failed = false
+    try {
+        let _ = sort(pop)?
+    } catch {
+        ObjectiveLengthMismatch { left: _, right: _ } => failed = true
+    }
+    assert failed
+}
+
+test "infinities: finite beats +inf on that axis when other axis ties" {
+    let pop: Vec<Point> = []
+    pop.push(pt(1.0, 1.0))
+    pop.push(pt(std.f64.INFINITY, 1.0))
+    pop.push(pt(1.0, std.f64.NEG_INFINITY))
+    let fronts = sort(pop)?
+    // (1, -inf) dominates both others
+    assert fronts[0].len() == 1
+    assert fronts[0][0] == 2
+}
+
+test "nan constraint violation is worse than finite infeasible" {
+    let a = pt_cv(0.0, 0.0, 1.0)
+    let b = pt_cv(0.0, 0.0, std.f64.NAN)
+    assert compare_constraint(a, b)? == -1
+    assert compare_constraint(b, a)? == 1
+}
+
+test "equal nan violations are mutually non-dominated" {
+    let a = pt_cv(0.0, 0.0, std.f64.NAN)
+    let b = pt_cv(9.0, 9.0, std.f64.NAN)
+    assert compare_constraint(a, b)? == 0
+}
+
+priv fn draw_f64(mut t: std.Tape) -> f64 {
+    let kind = t.pick(10)
+    if kind == 0 {
+        return std.f64.NAN
+    }
+    if kind == 1 {
+        return std.f64.INFINITY
+    }
+    if kind == 2 {
+        return std.f64.NEG_INFINITY
+    }
+    let v = t.int_span(-5, 5)
+    v.to_f64()
+}
+
+priv fn draw_pop(mut t: std.Tape) -> Vec<Point> {
+    let n = t.uint_span(0, 12)
+    let m = t.uint_span(1, 4)
+    let pop: Vec<Point> = []
+    for _i in 0..n {
+        let objectives: Vec<f64> = []
+        for _j in 0..m {
+            objectives.push(draw_f64(mut t))
+        }
+        let cv_kind = t.pick(5)
+        let cv = if cv_kind == 0 {
+            0.0
+        } else {
+            if cv_kind == 1 {
+                std.f64.NAN
+            } else {
+                let c = t.int_span(0, 4)
+                c.to_f64()
+            }
+        }
+        pop.push(Point { objectives: move objectives, constraint_violation: cv })
+    }
+    pop
+}
+
+priv fn constraint_dominates(a: Point, b: Point) -> bool fails { ObjectiveLengthMismatch } {
+    compare_constraint(a, b)? < 0
+}
+
+test "property: no point on a front dominates another on the same front" (seed: u64, mut t: std.Tape) {
+    let pop = draw_pop(mut t)
+    let fronts = sort(pop)?
+    for f in fronts {
+        for i in 0..f.len() {
+            for j in 0..f.len() {
+                if i != j {
+                    assert !constraint_dominates(pop[f[i]], pop[f[j]])?
+                }
+            }
+        }
+    }
+}
+
+test "property: every point on front k+1 is dominated by someone on front k" (seed: u64, mut t: std.Tape) {
+    let pop = draw_pop(mut t)
+    let fronts = sort(pop)?
+    if fronts.len() >= 2 {
+        for k in 0..(fronts.len() - 1) {
+            for q in fronts[k + 1] {
+                let found = false
+                for p in fronts[k] {
+                    if constraint_dominates(pop[p], pop[q])? {
+                        found = true
+                    }
+                }
+                assert found
+            }
+        }
+    }
+}
+
+test "property: fronts partition the input exactly once" (seed: u64, mut t: std.Tape) {
+    let pop = draw_pop(mut t)
+    let n = pop.len()
+    let fronts = sort(pop)?
+    let seen = Vec.filled(n, false)
+    let count: u64 = 0
+    for f in fronts {
+        for x in f {
+            assert x < n
+            assert !seen[x]
+            seen[x] = true
+            count += 1
+        }
+    }
+    assert count == n
+}
+
+priv fn permute_pop(pop: Vec<Point>, mut t: std.Tape) -> (Vec<Point>, Vec<u64>) {
+    let n = pop.len()
+    let order: Vec<u64> = []
+    for i in 0..n {
+        order.push(i)
+    }
+    // Fisher-Yates using Tape
+    if n > 1 {
+        let i = n
+        while i > 1 {
+            i -= 1
+            let j = t.pick(i + 1)
+            let tmp = order[i]
+            order[i] = order[j]
+            order[j] = tmp
+        }
+    }
+    let out: Vec<Point> = []
+    for idx in order {
+        out.push(pop[idx].clone())
+    }
+    (move out, move order)
+}
+
+test "property: permuting input preserves front membership of original ids" (seed: u64, mut t: std.Tape) {
+    let pop = draw_pop(mut t)
+    let n = pop.len()
+    let fronts = sort(pop)?
+    let (perm_pop, order) = permute_pop(pop, mut t)
+    let perm_fronts = sort(perm_pop)?
+    let rank: Vec<u64> = Vec.filled(n, 0)
+    for k in 0..fronts.len() {
+        for id in fronts[k] {
+            rank[id] = k
+        }
+    }
+    let perm_rank: Vec<u64> = Vec.filled(n, 0)
+    for k in 0..perm_fronts.len() {
+        for pos in perm_fronts[k] {
+            perm_rank[order[pos]] = k
+        }
+    }
+    for i in 0..n {
+        assert rank[i] == perm_rank[i]
+    }
+}

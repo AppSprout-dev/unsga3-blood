@@ -1,0 +1,17 @@
+namespace unsga3_blood.cli
+
+/// Read one fixture path, print fronts as a JSON array of index lists.
+pub fn main() needs { std.sys.Host } fails { std.sys.IoError, std.Malformed, unsga3_blood.fixture.BadFixture, unsga3_blood.sort.ObjectiveLengthMismatch } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() < 1 {
+            fail std.Malformed { at: 0 }
+        }
+        let text = std.sys.Fs.read_text(args[0])?
+        let points = unsga3_blood.fixture.parse(text)?
+        let fronts = unsga3_blood.sort.sort(points)?
+        let out = std.json.encode(fronts)
+        std.sys.Stdio.write_out(out)?
+        std.sys.Stdio.write_out("\n")?
+    }
+}

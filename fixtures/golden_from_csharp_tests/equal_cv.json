@@ -1,0 +1,8 @@
+{
+  "source": "taken from C# tests",
+  "csharp_test": "Unsga3.Tests.Unit.NonDominatedSortTests.Equal_constraint_violation_is_mutually_non_dominated",
+  "checks": [
+    {"front_count": 1},
+    {"front": 0, "count": 2}
+  ]
+}

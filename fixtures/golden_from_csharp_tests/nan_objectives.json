@@ -1,0 +1,7 @@
+{
+  "source": "taken from C# tests",
+  "csharp_test": "Unsga3.Tests.Unit.OperatorAndHardeningTests.Nan_objectives_and_constraints_preserve_strict_partial_order_without_crashing",
+  "checks": [
+    {"front": 0, "indices": [2]}
+  ]
+}
