@@ -1,4 +1,5 @@
 .blood/
+.bench-kit/
 *.exe
 *.dll
 *.pdb

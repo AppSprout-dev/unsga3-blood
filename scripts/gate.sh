@@ -9,6 +9,9 @@ if [[ -x "${HOME}/.blood/blood" ]]; then
   export PATH="${HOME}/.blood:${PATH}"
 fi
 
+echo "== fetch and verify bench kit =="
+bash scripts/fetch_kit.sh
+
 echo "== blood check =="
 blood check
 
