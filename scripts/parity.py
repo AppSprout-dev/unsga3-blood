@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare Blood fronts with C# goldens when present. Pending goldens are not failures."""
+"""Compare Blood fronts with kit C# goldens. Missing goldens and mismatches fail."""
 
 from __future__ import annotations
 
@@ -104,10 +104,16 @@ def main() -> int:
             else:
                 match = "NO"
                 mismatches += 1
+                print(
+                    f"MISMATCH {stem}\n  C# fronts: {json.dumps(csharp)}\n  Blood fronts: {json.dumps(blood_fronts)}",
+                    file=sys.stderr,
+                )
         else:
-            csharp_cell = "C# golden pending"
-            match = "C# golden pending"
+            csharp_cell = "C# golden missing"
+            match = "NO"
             pending += 1
+            mismatches += 1
+            print(f"MISSING golden for {stem}", file=sys.stderr)
 
         test_path = GOLDEN_TESTS / f"{stem}.json"
         if test_path.is_file():
@@ -131,7 +137,7 @@ def main() -> int:
         "",
         "Blood CLI: `blood run --release unsga3_blood.cli.main -- .bench-kit/nds/v1/cases/<case>.nds`",
         "",
-        "Fixtures and C# goldens come from the pinned kit `bench-kit-v1`.",
+        "Fixtures and C# goldens come from the pinned kit `bench-kit-v1.1`.",
         "C# golden files live in the kit at `nds/v1/golden_csharp/` and are produced by the Unsga3 C# team.",
         "This repository does not build or run C#.",
         "",

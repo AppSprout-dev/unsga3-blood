@@ -12,6 +12,7 @@ if [[ ! -f "$PIN" ]]; then
 fi
 
 tag=""
+tag_object=""
 commit=""
 manifest_sha256=""
 url=""
@@ -19,6 +20,7 @@ while read -r key value; do
   [[ -z "${key}" || "${key}" == \#* ]] && continue
   case "$key" in
     tag) tag="$value" ;;
+    tag_object) tag_object="$value" ;;
     commit) commit="$value" ;;
     manifest_sha256) manifest_sha256="$value" ;;
     url) url="$value" ;;
@@ -29,8 +31,8 @@ while read -r key value; do
   esac
 done < "$PIN"
 
-if [[ -z "$tag" || -z "$commit" || -z "$manifest_sha256" || -z "$url" ]]; then
-  echo "kit.pin must set tag, commit, manifest_sha256, and url" >&2
+if [[ -z "$tag" || -z "$tag_object" || -z "$commit" || -z "$manifest_sha256" || -z "$url" ]]; then
+  echo "kit.pin must set tag, tag_object, commit, manifest_sha256, and url" >&2
   exit 1
 fi
 
@@ -41,9 +43,27 @@ else
   git -C "$KIT_DIR" checkout -q "$tag"
 fi
 
-actual_commit="$(git -C "$KIT_DIR" rev-parse HEAD)"
+actual_tag_type="$(git -C "$KIT_DIR" cat-file -t "refs/tags/${tag}")"
+if [[ "$actual_tag_type" != "tag" ]]; then
+  echo "kit tag is not an annotated tag: $tag ($actual_tag_type)" >&2
+  exit 1
+fi
+
+actual_tag_object="$(git -C "$KIT_DIR" rev-parse "refs/tags/${tag}")"
+if [[ "$actual_tag_object" != "$tag_object" ]]; then
+  echo "kit tag object mismatch: expected $tag_object got $actual_tag_object" >&2
+  exit 1
+fi
+
+actual_commit="$(git -C "$KIT_DIR" rev-parse "refs/tags/${tag}^{commit}")"
 if [[ "$actual_commit" != "$commit" ]]; then
   echo "kit commit mismatch: expected $commit got $actual_commit" >&2
+  exit 1
+fi
+
+head_commit="$(git -C "$KIT_DIR" rev-parse HEAD)"
+if [[ "$head_commit" != "$commit" ]]; then
+  echo "kit HEAD mismatch: expected $commit got $head_commit" >&2
   exit 1
 fi
 

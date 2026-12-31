@@ -20,7 +20,7 @@ BIN = ROOT / "unsga3_blood_bench"
 ENTRY = "unsga3_blood.bench.main"
 WARMUP = 3
 RUNS = 12
-KIT_TAG = "bench-kit-v1"
+KIT_TAG = "bench-kit-v1.1"
 
 
 def blood_bin() -> str:
