@@ -9,6 +9,12 @@ Pinned Blood version: **0.0.28** (`package.blood` `toolchain: "0.0.28"`).
 C# is the reference for semantics. This repository does **not** build or run C#.
 The Unsga3 C# team owns golden JSON and the C# benchmark column.
 
+Fixtures live in the shared kit
+[AppSprout-dev/unsga3-bench-kit](https://github.com/AppSprout-dev/unsga3-bench-kit)
+at annotated tag `bench-kit-v1`. This repository pins that tag, the kit commit,
+and the SHA-256 of `MANIFEST.sha256` in [`kit.pin`](kit.pin). It does not vendor
+a second copy of the fixture data.
+
 ## Install Blood 0.0.28
 
 ```sh
@@ -20,6 +26,19 @@ blood --version   # blood 0.0.28
 Or install the GitHub release archive `blood-0.0.28-linux-x86_64.tar.gz` after
 checking it against `SHA256SUMS.txt`.
 
+## Kit
+
+```sh
+bash scripts/fetch_kit.sh
+```
+
+Fetches `bench-kit-v1` into `.bench-kit/` (gitignored), checks the pinned commit
+and tag, verifies the recorded `MANIFEST.sha256` digest, runs `sha256sum -c`,
+and runs `python3 tools/kit_check.py verify`. Any mismatch fails closed.
+
+Format, f64 encoding, NaN/infinity tokens, and golden JSON schema:
+kit `nds/v1/FORMAT.md` after the fetch.
+
 ## Tests
 
 ```sh
@@ -28,16 +47,16 @@ blood lint
 blood test
 ```
 
-`scripts/gate.sh` runs those three (plain `blood test` includes the Tape property
-tests) and the parity script. Run it before every push.
+`scripts/gate.sh` fetches and verifies the kit, runs those three (plain
+`blood test` includes the Tape property tests), runs parity, and validates
+[`reports/results.json`](reports/results.json) with the kit checker. Run it
+before every push.
 
-## CLI and fixtures
-
-Format, f64 encoding, NaN/infinity tokens, and golden JSON schema:
-[`fixtures/README.md`](fixtures/README.md).
+## CLI
 
 ```sh
-blood run --release unsga3_blood.cli.main -- fixtures/cases/sort_assigns_rank_zero.nds
+bash scripts/fetch_kit.sh
+blood run --release unsga3_blood.cli.main -- .bench-kit/nds/v1/cases/sort_assigns_rank_zero.nds
 ```
 
 Prints one JSON line of fronts (index lists).
@@ -48,10 +67,10 @@ Prints one JSON line of fronts (index lists).
 python3 scripts/parity.py
 ```
 
-Compares Blood output with `fixtures/golden_csharp/<case>.json` when that file
+Compares Blood output with kit `nds/v1/golden_csharp/<case>.json` when that file
 exists. Missing C# goldens are reported as `C# golden pending`, not as a match.
 Hand-written goldens taken from the C# **tests** (not from a C# run) live in
-`fixtures/golden_from_csharp_tests/`. Report: [`reports/parity.md`](reports/parity.md).
+kit `nds/v1/golden_from_csharp_tests/`. Report: [`reports/parity.md`](reports/parity.md).
 
 ### Float comparison policy
 
@@ -69,8 +88,11 @@ python3 scripts/bench.py
 ```
 
 Builds `unsga3_blood.bench.main` with `blood build` (optimized), then times
-`sort` on `fixtures/bench/bench_m3_n{100,1000,5000}.nds`.
+`sort` on kit `nds/v1/bench/bench_m3_n{100,1000,5000}.nds`.
 C# numbers are `pending (Unsga3)`. Report: [`reports/bench.md`](reports/bench.md).
+Machine-readable results: [`reports/results.json`](reports/results.json),
+checked with kit `tools/kit_check.py results`. Timings were measured on the
+reference machine.
 
 ## What this spike does not cover
 

@@ -24,7 +24,7 @@ priv fn skip_line(line: str) -> bool {
     t.is_empty() || t.starts_with("#")
 }
 
-/// Parse one nds-fixture v1 file into points. See fixtures/README.md.
+/// Parse one nds-fixture v1 file into points. See kit nds/v1/FORMAT.md.
 pub fn parse(text: str) -> Vec<unsga3_blood.sort.Point> fails { BadFixture } {
     let lines = text.lines()
     let n_opt: Option<u64> = .None
