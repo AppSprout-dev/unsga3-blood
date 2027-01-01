@@ -36,10 +36,46 @@ jobs:
           bash scripts/install_blood.sh "${{ steps.newest.outputs.ver }}"
           echo "${HOME}/.blood" >> "${GITHUB_PATH}"
           command -v clang >/dev/null
+      - name: Preview blood rewrite
+        id: rewrite
+        continue-on-error: true
+        shell: bash
+        env:
+          BLOOD_TOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          newest="${{ steps.newest.outputs.ver }}"
+          pin_before="$(awk -F'"' '/toolchain:/ { print $2; exit }' package.blood)"
+          echo "rewrite preview: BLOOD_TOOLCHAIN=local blood rewrite --to ${newest} --from 0.0.28"
+          set +e
+          blood rewrite --to "${newest}" --from 0.0.28 > rewrite-preview.txt 2>&1
+          status=$?
+          set -e
+          cat rewrite-preview.txt
+          {
+            echo "## blood rewrite preview"
+            echo
+            echo "Command: \`BLOOD_TOOLCHAIN=local blood rewrite --to ${newest} --from 0.0.28\` (no \`--apply\`)."
+            echo
+            echo '```'
+            cat rewrite-preview.txt
+            echo '```'
+            echo
+            echo "rewrite exit: ${status}"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          pin_after="$(awk -F'"' '/toolchain:/ { print $2; exit }' package.blood)"
+          if [[ "${pin_after}" != "${pin_before}" ]]; then
+            echo "nightly must not change the repo pin; package.blood moved from ${pin_before} to ${pin_after}" >&2
+            exit 1
+          fi
+          echo "repo pin remains ${pin_after}"
+          exit "${status}"
       - name: Run gate against newest Blood
         id: gate
         continue-on-error: true
         shell: bash
+        env:
+          BLOOD_TOOLCHAIN: local
         run: bash scripts/gate.sh
       - name: Warn on drift
         if: always()
@@ -48,7 +84,10 @@ jobs:
           set -euo pipefail
           pin="$(awk -F'"' '/toolchain:/ { print $2; exit }' package.blood)"
           newest="${{ steps.newest.outputs.ver }}"
-          echo "repo pin remains ${pin}; nightly checked Blood ${newest}"
+          echo "repo pin remains ${pin}; nightly checked Blood ${newest} with BLOOD_TOOLCHAIN=local"
+          if [[ "${{ steps.rewrite.outcome }}" != "success" ]]; then
+            echo "::warning::nightly drift: rewrite preview failed on Blood ${newest}; repo pin was not changed"
+          fi
           if [[ "${{ steps.gate.outcome }}" != "success" ]]; then
             echo "::warning::nightly drift: gate failed on Blood ${newest}; repo pin was not changed"
           else
