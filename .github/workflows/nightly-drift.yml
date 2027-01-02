@@ -46,16 +46,16 @@ jobs:
           set -euo pipefail
           newest="${{ steps.newest.outputs.ver }}"
           pin_before="$(awk -F'"' '/toolchain:/ { print $2; exit }' package.blood)"
-          echo "rewrite preview: BLOOD_TOOLCHAIN=local blood rewrite --to ${newest} --from 0.0.28"
+          echo "rewrite preview: BLOOD_TOOLCHAIN=local blood rewrite --to ${newest} --from ${pin_before}"
           set +e
-          blood rewrite --to "${newest}" --from 0.0.28 > rewrite-preview.txt 2>&1
+          blood rewrite --to "${newest}" --from "${pin_before}" > rewrite-preview.txt 2>&1
           status=$?
           set -e
           cat rewrite-preview.txt
           {
             echo "## blood rewrite preview"
             echo
-            echo "Command: \`BLOOD_TOOLCHAIN=local blood rewrite --to ${newest} --from 0.0.28\` (no \`--apply\`)."
+            echo "Command: \`BLOOD_TOOLCHAIN=local blood rewrite --to ${newest} --from ${pin_before}\` (no \`--apply\`)."
             echo
             echo '```'
             cat rewrite-preview.txt

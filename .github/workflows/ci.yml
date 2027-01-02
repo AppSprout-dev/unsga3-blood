@@ -19,22 +19,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Restore Blood 0.0.28
+      - name: Restore Blood 0.0.30
         id: blood-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.blood
-          key: blood-0.0.28-${{ runner.os }}-${{ runner.arch }}
-      - name: Install pinned Blood 0.0.28
+          key: blood-0.0.30-${{ runner.os }}-${{ runner.arch }}
+      - name: Install pinned Blood 0.0.30
         shell: bash
         run: |
           set -euo pipefail
           if [[ "${{ steps.blood-cache.outputs.cache-hit }}" == "true" ]] \
             && [[ -x "${HOME}/.blood/blood" ]] \
-            && "${HOME}/.blood/blood" --version | grep -q "blood 0.0.28"; then
-            echo "Blood 0.0.28 restored from cache"
+            && "${HOME}/.blood/blood" --version | grep -q "blood 0.0.30"; then
+            echo "Blood 0.0.30 restored from cache"
           else
-            bash scripts/install_blood.sh 0.0.28
+            bash scripts/install_blood.sh 0.0.30
           fi
           echo "${HOME}/.blood" >> "${GITHUB_PATH}"
           command -v clang >/dev/null

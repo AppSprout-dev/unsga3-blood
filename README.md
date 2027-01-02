@@ -4,7 +4,7 @@ U-NSGA-III spike: port **only** Deb fast non-dominated sorting from
 [AppSprout-dev/Unsga3](https://github.com/AppSprout-dev/Unsga3) at
 `383392d18d19e70d94eefd887abb104217595782` to Blood.
 
-Pinned Blood version: **0.0.28** (`package.blood` `toolchain: "0.0.28"`).
+Pinned Blood version: **0.0.30** (`package.blood` `toolchain: "0.0.30"`).
 
 C# is the reference for semantics. This repository does **not** build or run C#.
 The Unsga3 C# team owns golden JSON and the C# benchmark column.
@@ -15,15 +15,15 @@ at annotated tag `bench-kit-v1.1`. This repository pins that tag, the annotated
 tag object, the kit commit, and the SHA-256 of `MANIFEST.sha256` in
 [`kit.pin`](kit.pin). It does not vendor a second copy of the fixture data.
 
-## Install Blood 0.0.28
+## Install Blood 0.0.30
 
 ```sh
-curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.28
+curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.30
 export PATH="$HOME/.blood/bin:$PATH"
-blood --version   # blood 0.0.28
+blood --version   # blood 0.0.30
 ```
 
-Or install the GitHub release archive `blood-0.0.28-linux-x86_64.tar.gz` after
+Or install the GitHub release archive `blood-0.0.30-linux-x86_64.tar.gz` after
 checking it against `SHA256SUMS.txt`.
 
 ## Kit
@@ -102,7 +102,7 @@ runner and be published in the bench kit under `results/`.
 ## CI
 
 `.github/workflows/ci.yml` runs on push to `main` and on `workflow_dispatch`.
-It installs Blood 0.0.28 from the release archive after `SHA256SUMS.txt`
+It installs Blood 0.0.30 from the release archive after `SHA256SUMS.txt`
 verification, then runs `scripts/gate.sh`. `.github/workflows/nightly-drift.yml`
 runs the same gate against the newest Blood release and only warns.
 

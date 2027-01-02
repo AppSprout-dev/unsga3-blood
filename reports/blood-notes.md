@@ -1,4 +1,21 @@
-# Blood notes (0.0.28)
+# Blood notes
+
+## 0.0.30
+
+Pinned Blood is now **0.0.30** (`blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)`).
+The 0.0.28 notes below still describe the port as written.
+
+- Blood 0.0.30 raised `OLDEST_CHECKOUT_PIN` to `0.0.30`. A checkout whose
+  `package.blood` pin is older than that floor is refused unless the command is
+  prefixed with `BLOOD_TOOLCHAIN=local` (or an explicit older `BLOOD_TOOLCHAIN`).
+- Nightly drift hit that floor on 0.0.30 while the repo pin was still 0.0.28:
+  `./package.blood pins Blood 0.0.28, which is older than the minimum allowed checkout pin 0.0.30`.
+- After the pin bump, `scripts/gate.sh` on 0.0.30 passed unchanged: check, lint,
+  test, and parity 148/148. No Blood source edits were required.
+- `blood rewrite --to 0.0.30 --from 0.0.28` preview proposed only the
+  `package.blood` toolchain pin. `--apply` wrote that pin and nothing else.
+
+## 0.0.28
 
 Every item below was seen while pinning and using Blood **0.0.28**
 (`blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)`).
